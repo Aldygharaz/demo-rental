@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <title>Demo Rental</title>
+    <meta name="claude:search" content="Demo rak rental kamera 3D dengan 12 slot. Pengunjung menggeser tanggal untuk melihat barang yang tersedia, dipesan, disewa, atau telat, di rak atau di daftar, lalu mengetuk barang untuk booking atau menandai kembali. Barang yang dibooking terbang keluar dari rak. Tiap barang bisa diputar 360 derajat. Semua datanya contoh." />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Demo rak rental kamera 3D: geser tanggal, lihat barang yang tersedia, lalu booking." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111214'/%3E%3Cpath d='M6 12h5l2-3h6l2 3h5v12H6z' fill='%23ffbe14'/%3E%3Ccircle cx='16' cy='18' r='4' fill='%23111214'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <!-- Kerangka awal: tampil bersama gambar diam sebelum kode app selesai dimuat. -->
+    <div id="root">
+      <main>
+        <header class="atas">
+          <div class="baris"><strong>Demo Rental</strong><span class="demo"><small>Demo, data contoh</small></span></div>
+          <h1 id="awal-tanggal">Hari ini</h1>
+          <p class="jumlah"><b>6</b> tersedia, <b>5</b> di luar <span class="salah">(<b>1 telat</b>)</span></p>
+        </header>
+        <div class="rak" id="awal-rak"></div>
+        <footer><div class="geser" style="height: 60px"></div><div class="alat"></div></footer>
+      </main>
+    </div>
+    <script>
+      {
+        const d = new Date(), r = document.getElementById("awal-rak"), i = new Image();
+        document.getElementById("awal-tanggal").textContent = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"][d.getDay()] + ", " + d.getDate() + " " + ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"][d.getMonth()];
+        const pasang = () => {
+          const a = r.clientHeight / r.clientWidth || 1.4, w = r.clientWidth, lebar = w >= 450, kecil = w < 376;
+          i.src = lebar && r.clientWidth < 540 ? "diam/tablet.webp" : "diam/" + (lebar ? "lebar-" : kecil ? "kecil-" : "") + (lebar ? [108, 122, 138, 150] : kecil ? [91, 105, 113, 121, 138, 150] : [105, 115, 125, 138, 150]).reduce((x, y) => (Math.abs(y - a * 100) < Math.abs(x - a * 100) ? y : x)) + ".webp";
+          i.className = "diam"; i.alt = ""; i.style.height = Math.min(r.clientHeight, r.clientWidth * 1.5) + "px"; r.append(i);
+        };
+        requestAnimationFrame(pasang);
+      }
+    </script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
