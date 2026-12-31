@@ -45,21 +45,34 @@ export function Geser() {
     if (t.jalan) ref.current!.scrollLeft = t.awal - (e.clientX - t.x);
   };
 
-  return (
-    <div
-      className="geser" ref={ref} role="group" aria-label="Tanggal yang dilihat" onKeyDown={tombol}
-      onScroll={() => lihat(tambahHari(hariIni, hariDiGulir()))} onPointerDown={turun} onPointerMove={gerak}
-      onClickCapture={(e) => { if (tarik.current?.jalan) e.stopPropagation(); tarik.current = null; }}
+  const panah = (arah: 1 | -1) => (
+    <button
+      className="panah" aria-label={arah < 0 ? "Hari sebelumnya" : "Hari berikutnya"} disabled={pilih === (arah < 0 ? 0 : RENTANG)}
+      onClick={() => lihat(tambahHari(hariIni, pilih + arah))}
     >
-      {Array.from({ length: RENTANG + 1 }, (_, i) => tambahHari(hariIni, i)).map((t, i) => (
-        <button
-          key={t} onClick={() => gulirKe(i, true)} tabIndex={i === pilih ? 0 : -1} draggable={false}
-          aria-current={i === pilih ? "date" : undefined} aria-label={`${hariPanjang(t)} ${tgl(t)}`}
-        >
-          <small>{i ? hariPendek(t) : "Hari ini"}</small>
-          <b>{angka(t)}</b>
-        </button>
-      ))}
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d={arah < 0 ? "m15 18-6-6 6-6" : "m9 18 6-6-6-6"} /></svg>
+    </button>
+  );
+
+  return (
+    <div className="deret">
+      {panah(-1)}
+      <div
+        className="geser" ref={ref} role="group" aria-label="Tanggal yang dilihat" onKeyDown={tombol}
+        onScroll={() => lihat(tambahHari(hariIni, hariDiGulir()))} onPointerDown={turun} onPointerMove={gerak}
+        onClickCapture={(e) => { if (tarik.current?.jalan) e.stopPropagation(); tarik.current = null; }}
+      >
+        {Array.from({ length: RENTANG + 1 }, (_, i) => tambahHari(hariIni, i)).map((t, i) => (
+          <button
+            key={t} onClick={() => gulirKe(i, true)} tabIndex={i === pilih ? 0 : -1} draggable={false}
+            aria-current={i === pilih ? "date" : undefined} aria-label={`${hariPanjang(t)} ${tgl(t)}`}
+          >
+            <small>{i ? hariPendek(t) : "Hari ini"}</small>
+            <b>{angka(t)}</b>
+          </button>
+        ))}
+      </div>
+      {panah(1)}
     </div>
   );
 }

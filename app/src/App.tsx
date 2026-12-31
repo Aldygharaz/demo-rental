@@ -15,9 +15,9 @@ const LAMA_TERBANG = 1900;
 /** Gambar diam yang rasionya terdekat. Sama dengan index.html dan model3d/potret.mjs; layar lebar punya potret sendiri karena tinggi kartunya tetap. */
 function berkasDiam(w: number, h: number) {
   const dekat = (d: number[]) => d.reduce((x, y) => (Math.abs(y - (h / w) * 100) < Math.abs(x - (h / w) * 100) ? y : x));
-  if (w >= 450 && w < 540) return "diam/tablet.webp";
+  if (w >= 450 && w < 540) return `diam/tablet-${dekat([105, 121, 138, 150])}.webp`;
   if (w < 376) return `diam/kecil-${dekat([91, 105, 113, 121, 138, 150])}.webp`;
-  return w < 450 ? `diam/${dekat([105, 115, 125, 138, 150])}.webp` : `diam/lebar-${dekat([108, 122, 138, 150])}.webp`;
+  return w < 450 ? `diam/${dekat([105, 115, 125, 138, 150])}.webp` : `diam/lebar-${dekat([88, 98, 108, 122, 138, 150])}.webp`;
 }
 const Rak = lazy(async () => {
   const [{ siapkan }, m] = await Promise.all([import("./model"), import("./Rak")]);
