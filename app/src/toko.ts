@@ -3,9 +3,9 @@ import { cekBooking, hitungBiaya, isoLokal, statusUnit, tambahHari, type Booking
 import { bookingContoh, units } from "./data";
 
 export const RENTANG = 14;
-export type Resi = { jenis: "booking"; unitId: string; ambil: string; kembali: string; hari: number; total: number; dp: number };
+export type Resi = { jenis: "booking"; unitIds: string[]; ambil: string; kembali: string; hari: number; total: number; dp: number };
 
-export type Kabar = Resi | { jenis: "kembali"; unitId: string };
+export type Kabar = Resi | { jenis: "kembali"; unitIds: string[] };
 
 /** Letak lecet dalam koordinat model, jadi titiknya ikut berputar bersama barang. */
 export type Titik = [number, number, number];
@@ -26,7 +26,8 @@ type Toko = {
   tandaiLecet: (unitId: string, titik: Titik) => void;
   hapusLecet: (unitId: string, ke: number) => void;
   reset: () => void;
-  book: (unitId: string, ambil: string, kembali: string) => Penolakan | null;
+  /** Satu barang atau satu paket. Kalau satu saja bentrok, tidak ada yang dibooking. */
+  book: (unitId: string | string[], ambil: string, kembali: string) => Penolakan | null;
 };
 
 export const buatToko = (hariIni: string) =>
@@ -56,7 +57,7 @@ export const buatToko = (hariIni: string) =>
       set({
         bookings: bookings.map((b) => (b.id === s.booking.id ? { ...b, dikembalikan: hariIni } : b)),
         unitId: null,
-        kabar: { jenis: "kembali", unitId },
+        kabar: { jenis: "kembali", unitIds: [unitId] },
         berubah: true,
       });
       return true;
@@ -66,17 +67,20 @@ export const buatToko = (hariIni: string) =>
     reset: () => set({ lecet: {}, tanggal: hariIni, bookings: bookingContoh(hariIni), unitId: null, kabar: null, berubah: false }),
     // Satu-satunya jalan membuat booking, jadi pengecekan bentrok tidak bisa dilewati tampilan mana pun.
     book: (unitId, ambil, kembali) => {
-      const unit = units.find((u) => u.id === unitId);
-      if (!unit) return { alasan: "tanggal" };
+      const unitIds = [...new Set([unitId].flat())];
+      const paket = units.filter((u) => unitIds.includes(u.id));
+      if (!paket.length || paket.length !== unitIds.length) return { alasan: "tanggal" };
       const { bookings } = get();
-      const tolak = cekBooking(unit, bookings, ambil, kembali, hariIni);
-      if (tolak) return tolak;
+      for (const unit of paket) {
+        const tolak = cekBooking(unit, bookings, ambil, kembali, hariIni);
+        if (tolak) return tolak;
+      }
       set({
-        bookings: [...bookings, { id: `baru-${bookings.length + 1}`, unitId, penyewa: "Anda", ambil, kembali }],
+        bookings: [...bookings, ...unitIds.map((unitId, i) => ({ id: `baru-${bookings.length + 1 + i}`, unitId, penyewa: "Anda", ambil, kembali }))],
         tanggal: ambil,
         unitId: null,
         berubah: true,
-        kabar: { jenis: "booking", unitId, ambil, kembali, ...hitungBiaya(unit.tarif, ambil, kembali) },
+        kabar: { jenis: "booking", unitIds, ambil, kembali, ...hitungBiaya(paket.reduce((a, u) => a + u.tarif, 0), ambil, kembali) },
       });
       return null;
     },

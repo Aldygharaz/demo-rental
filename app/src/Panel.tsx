@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { cariPengganti, cekBooking, hitungBiaya, kosongMulai, statusUnit, tambahHari, type Unit } from "./aturan";
+import { bisaDitambah, cariPengganti, cekBooking, hitungBiaya, kosongMulai, statusUnit, tambahHari, type Unit } from "./aturan";
 import { units } from "./data";
 import { angka, hariPendek, rentang, rp, tgl } from "./format";
 import { namaJenis } from "./label";
@@ -21,6 +21,7 @@ export function Panel({ unit, ada3d }: { unit: Unit; ada3d: boolean }) {
   );
   const [kembali, setKembali] = useState<string | null>(null);
   const [isi, setIsi] = useState<"ambil" | "kembali" | null>(ambil ? "kembali" : "ambil");
+  const [tambahan, setTambahan] = useState<string[]>([]);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => dialog.current?.showModal(), []);
 
@@ -56,7 +57,11 @@ export function Panel({ unit, ada3d }: { unit: Unit; ada3d: boolean }) {
   const jadwal = bookings.filter((b) => b.unitId === unit.id && !b.dikembalikan);
   const tolak = ambil && kembali ? cekBooking(unit, bookings, ambil, kembali, hariIni) : null;
   const ganti = tolak && ambil && kembali ? cariPengganti(unit, units, bookings, ambil, kembali, hariIni) : undefined;
-  const biaya = ambil && kembali && !tolak ? hitungBiaya(unit.tarif, ambil, kembali) : null;
+  const pilihan = ambil && kembali && !tolak ? bisaDitambah(unit, units, bookings, ambil, kembali, hariIni) : [];
+  const paket = [unit, ...pilihan.filter((u) => tambahan.includes(u.id))];
+  // Barang yang sudah dipilih tetapi tidak kosong di tanggal baru. Disebut, supaya totalnya tidak berubah diam-diam.
+  const lepas = units.filter((u) => u.id !== unit.id && tambahan.includes(u.id) && !paket.includes(u));
+  const biaya = ambil && kembali && !tolak ? hitungBiaya(paket.reduce((a, u) => a + u.tarif, 0), ambil, kembali) : null;
   const mulai = kosongMulai(unit, bookings, tanggal, akhir, hariIni);
 
   const tombolKembali = (kelas: string) =>
@@ -73,7 +78,7 @@ export function Panel({ unit, ada3d }: { unit: Unit; ada3d: boolean }) {
       ref={dialog} className="panel" aria-labelledby="judul-unit" onClose={tutup}
       onClick={(e) => e.target === e.currentTarget && tutup()}
     >
-      <div className="isi">
+      <div className={`isi${pilihan.length ? " lengkap" : ""}`}>
         <header>
           <div>
             <h2 id="judul-unit" tabIndex={-1} autoFocus>{unit.nama}</h2>
@@ -137,10 +142,26 @@ export function Panel({ unit, ada3d }: { unit: Unit; ada3d: boolean }) {
             </div>
 
             <div className="bawah">
+              {pilihan.length > 0 && (
+                <>
+                  <p id="sekalian">Sekalian sewa</p>
+                  <div className="pilihan" role="group" aria-labelledby="sekalian">
+                    {pilihan.map((u) => {
+                      const ikut = tambahan.includes(u.id);
+                      return (
+                        <button key={u.id} data-tambah={u.id} aria-pressed={ikut} onClick={() => setTambahan(ikut ? tambahan.filter((x) => x !== u.id) : [...tambahan, u.id])}>
+                          <span><b>{u.nama}</b><small>{rp(u.tarif)}</small></span>
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={ikut ? "M20 6 9 17l-5-5" : "M12 5v14M5 12h14"} /></svg>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
               <div className="hasil" aria-live="polite">
                 {biaya ? (
                   <>
-                    <div><h2>{rp(biaya.total)}</h2><p>Total {biaya.hari} hari</p></div>
+                    <div><h2>{rp(biaya.total)}</h2><p>{biaya.hari} hari{paket.length > 1 && `, ${paket.length} barang`}{lepas.length > 0 && <span className="salah">. {lepas.map((u) => u.nama).join(", ")} tidak kosong</span>}</p></div>
                     <div className="kanan"><b>{rp(biaya.dp)}</b><p>DP 50%</p></div>
                   </>
                 ) : tolak && tolak.alasan !== "tanggal" ? (
@@ -155,7 +176,7 @@ export function Panel({ unit, ada3d }: { unit: Unit; ada3d: boolean }) {
               {ganti ? (
                 <button className="utama" onClick={() => buka(ganti.id)}><span>Pakai {ganti.nama}</span></button>
               ) : (
-                <button className="utama" disabled={!biaya} onClick={() => book(unit.id, ambil!, kembali!)}>Booking</button>
+                <button className="utama" disabled={!biaya} onClick={() => book(paket.map((u) => u.id), ambil!, kembali!)}>Booking{paket.length > 1 && ` ${paket.length} barang`}</button>
               )}
             </div>
           </>

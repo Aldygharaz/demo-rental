@@ -77,6 +77,13 @@ export const cariPengganti = (
     (u) => u.id !== unit.id && u.jenis === unit.jenis && !cekBooking(u, semua, ambil, kembali, hariIni),
   );
 
+/** Barang lain yang kosong di tanggal itu. Satu dari tiap jenis lain di depan, supaya paket lengkap cukup beberapa ketukan. */
+export function bisaDitambah(unit: Unit, units: Unit[], semua: Booking[], ambil: string, kembali: string, hariIni: string) {
+  const kosong = units.filter((u) => u.id !== unit.id && !cekBooking(u, semua, ambil, kembali, hariIni));
+  const depan = kosong.filter((u, i) => u.jenis !== unit.jenis && kosong.findIndex((x) => x.jenis === u.jenis) === i);
+  return [...depan, ...kosong.filter((u) => !depan.includes(u) && u.jenis !== unit.jenis), ...kosong.filter((u) => u.jenis === unit.jenis)];
+}
+
 /** Hari pertama unit bisa diambil, minimal untuk sewa 1 hari. */
 export function kosongMulai(unit: Unit, semua: Booking[], dari: string, sampai: string, hariIni: string) {
   for (let t = dari; t < sampai; t = tambahHari(t, 1))

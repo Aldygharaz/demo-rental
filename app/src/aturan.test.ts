@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cariPengganti, cekBooking, hitungBiaya, isoLokal, kosongMulai, statusUnit, tambahHari, type Booking } from "./aturan";
+import { bisaDitambah, cariPengganti, cekBooking, hitungBiaya, isoLokal, kosongMulai, statusUnit, tambahHari, type Booking } from "./aturan";
 import { bookingContoh, units } from "./data";
 import { buatToko } from "./toko";
 
@@ -129,7 +129,36 @@ it("pesan booking bertahan saat deret tanggal menyusul, hilang saat tanggal diga
   const t = buatToko(H);
   t.getState().book("BODI-01", h(8), h(10));
   t.getState().lihat(h(8));
-  expect(t.getState().kabar?.unitId).toBe("BODI-01");
+  expect(t.getState().kabar?.unitIds).toEqual(["BODI-01"]);
   t.getState().lihat(h(7));
   expect(t.getState().kabar).toBeNull();
+});
+
+describe("paket", () => {
+  it("satu booking untuk beberapa barang, totalnya dijumlahkan", () => {
+    const t = buatToko(H);
+    expect(t.getState().book(["BODI-01", "LENSA-01", "TRIPOD-02"], h(8), h(10))).toBeNull();
+    expect(t.getState().kabar).toMatchObject({ unitIds: ["BODI-01", "LENSA-01", "TRIPOD-02"], hari: 2, total: 900_000, dp: 450_000 });
+    for (const id of ["BODI-01", "LENSA-01", "TRIPOD-02"]) expect(kode(id, 9, t.getState().bookings)).toBe("disewa");
+    expect(new Set(t.getState().bookings.map((b) => b.id)).size).toBe(contoh.length + 3);
+  });
+  it("satu barang bentrok membatalkan semuanya", () => {
+    const t = buatToko(H);
+    expect(t.getState().book(["BODI-01", "LENSA-04"], h(8), h(10))?.alasan).toBe("bentrok");
+    expect(t.getState().book(["BODI-01", "LENSA-02"], h(8), h(10))?.alasan).toBe("telat");
+    expect(t.getState().book(["BODI-01", "TIDAK-ADA"], h(8), h(10))?.alasan).toBe("tanggal");
+    expect(t.getState()).toMatchObject({ bookings: contoh, kabar: null, berubah: false });
+  });
+  it("barang yang disebut dua kali dihitung sekali", () => {
+    const t = buatToko(H);
+    t.getState().book(["BODI-01", "BODI-01"], h(8), h(10));
+    expect(t.getState().kabar).toMatchObject({ total: 500_000 });
+    expect(t.getState().bookings.length).toBe(contoh.length + 1);
+  });
+  it("hanya menawarkan yang kosong, satu dari tiap jenis di depan", () => {
+    const d = bisaDitambah(u("BODI-01"), units, contoh, h(8), h(10), H);
+    expect(d.slice(0, 3).map((x) => x.jenis)).toEqual(["lensa", "lampu", "tripod"]);
+    expect(d.every((x) => !cekBooking(x, contoh, h(8), h(10), H) && x.id !== "BODI-01")).toBe(true);
+    expect(d.map((x) => x.id)).not.toContain("LENSA-04");
+  });
 });

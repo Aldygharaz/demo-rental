@@ -9,7 +9,7 @@ import { DALAM, LEBAR, TIANG, type Susunan } from "./susunan";
 const { lerp, smoothstep, clamp } = MathUtils;
 const DINDING = -DALAM / 2;
 const PIPIH = 0.32; // detik, barang menjadi siluet atau sebaliknya
-export const TERBANG = { jeda: 0.2, lama: 1.5 }; // detik
+export const TERBANG = { jeda: 0.2, lama: 1.5, sela: 0.12 }; // detik
 const tenang = matchMedia("(prefers-reduced-motion: reduce)");
 
 /** Bidang bayangan di alas dan dinding, dipotong supaya tidak keluar dari tingkat raknya. */
@@ -39,12 +39,15 @@ const bahanSiluet = (jenis: JenisUnit) => {
   });
 };
 
-type Props = { jenis: JenisUnit; indeks: number; status: Status; s: Susunan; pendar: boolean; terbang: boolean };
-export function Unit3D({ jenis, indeks, status, s, pendar, terbang }: Props) {
+type Props = { jenis: JenisUnit; indeks: number; status: Status; s: Susunan; pendar: boolean; /** Urutan dalam paket yang terbang, -1 kalau diam. */ terbang: number; rombongan: number };
+export function Unit3D({ jenis, indeks, status, s, pendar, terbang: ke, rombongan }: Props) {
   const invalidate = useThree((t) => t.invalidate);
   const b = ringan[jenis], sl = SILUET[jenis];
   const { x, y, ruang } = s.slot(indeks);
-  const luar = diLuar(status);
+  const luar = diLuar(status), terbang = ke >= 0;
+  // Satu paket berjajar di depan rak, makin banyak makin kecil dan rapat.
+  const jajar = rombongan > 1 ? (ke - (rombongan - 1) / 2) * Math.min(0.95, 2.6 / (rombongan - 1)) : 0;
+  const besar = rombongan > 1 ? Math.max(0.65, 1.25 - rombongan * 0.12) : 1.35;
   const skala = Math.min((ruang * 0.9) / b.tinggi, (s.kolom * 0.86) / b.lebar, 1.12);
   const skalaS = Math.min(((ruang - 0.14) * 0.9) / sl.tinggi, (s.kolom * 0.86) / sl.lebar, 1.12) * 0.96;
 
@@ -68,11 +71,11 @@ export function Unit3D({ jenis, indeks, status, s, pendar, terbang }: Props) {
     let bayang: number;
     if (terbang && !tenang.matches) {
       if (k.mulai < 0) k.mulai = clock.elapsedTime;
-      const p = clamp((clock.elapsedTime - k.mulai - TERBANG.jeda) / TERBANG.lama, 0, 1);
+      const p = clamp((clock.elapsedTime - k.mulai - TERBANG.jeda - ke * TERBANG.sela) / TERBANG.lama, 0, 1);
       const a = 1 - (1 - clamp(p / 0.5, 0, 1)) ** 3, z = clamp((p - 0.62) / 0.38, 0, 1) ** 3;
       // Maju ke tengah rak, berhenti sebentar, lalu dibawa pergi ke arah pengunjung.
-      G.position.set(lerp(x, 0, a) + z * 1.6, lerp(y, s.tinggi / 2 - 0.2, a) + Math.sin(a * Math.PI) * 0.15 - z * (s.tinggi / 2 + 2), lerp(0.02, 2.6, a) + z * 3);
-      G.scale.setScalar(skala * lerp(1, 1.35, a));
+      G.position.set(lerp(x, jajar, a) + z * 1.6, lerp(y, s.tinggi / 2 - 0.2, a) + Math.sin(a * Math.PI) * 0.15 - z * (s.tinggi / 2 + 2), lerp(0.02, 2.6, a) + z * 3);
+      G.scale.setScalar(skala * lerp(1, besar, a));
       G.rotation.set(a * 0.16, a * 0.55, a * -0.2);
       P.rotation.y = POSE[jenis];
       G.visible = p < 1;

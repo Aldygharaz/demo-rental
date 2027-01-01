@@ -12,6 +12,7 @@ import { useToko } from "./toko";
 
 const JEDA = 700;
 const LAMA_TERBANG = 1900;
+const SELA = 120; // jarak berangkat antarbarang dalam satu paket, sama dengan TERBANG.sela di Unit3D
 /** Gambar diam yang rasionya terdekat. Sama dengan index.html dan model3d/potret.mjs; layar lebar punya potret sendiri karena tinggi kartunya tetap. */
 function berkasDiam(w: number, h: number) {
   const map = susunanAsli ? "diam" : "diam/kosong"; // barang klien beda susunan: rak kosong dulu, barangnya menyusul
@@ -45,8 +46,8 @@ export function App() {
   const [daftar, setDaftar] = useState(false);
 
   // Setelah Booking, barang masih terlihat sebentar di tanggal ambil sebelum keluar dari rak.
-  const [masihAda, setMasihAda] = useState<string | null>(null);
-  const [terbang, setTerbang] = useState<string | null>(null);
+  const [masihAda, setMasihAda] = useState<string[]>([]);
+  const [terbang, setTerbang] = useState<string[]>([]);
   // Tanpa 3D (WebGL tidak ada, gagal dimuat, atau mati berulang), rak diganti daftar.
   const [ada3d, setAda3d] = useState(adaWebGL);
   const [siap, setSiap] = useState(false);
@@ -57,17 +58,17 @@ export function App() {
   const gagal = useCallback(() => setAda3d(false), []);
   useLayoutEffect(() => {
     if (kabar?.jenis !== "booking" || matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setTerbang(null);
-      return setMasihAda(null);
+      setTerbang([]);
+      return setMasihAda([]);
     }
-    setMasihAda(kabar.unitId);
-    setTerbang(kabar.unitId);
-    const t = [setTimeout(() => setMasihAda(null), JEDA), setTimeout(() => setTerbang(null), LAMA_TERBANG)];
+    setMasihAda(kabar.unitIds);
+    setTerbang(kabar.unitIds);
+    const t = [setTimeout(() => setMasihAda([]), JEDA), setTimeout(() => setTerbang([]), LAMA_TERBANG + kabar.unitIds.length * SELA)];
     return () => t.forEach(clearTimeout);
   }, [kabar]);
 
   const status = useMemo<Status[]>(
-    () => units.map((u) => (u.id === masihAda ? { kode: "tersedia" } : statusUnit(u, bookings, tanggal, hariIni))),
+    () => units.map((u) => (masihAda.includes(u.id) ? { kode: "tersedia" } : statusUnit(u, bookings, tanggal, hariIni))),
     [bookings, tanggal, hariIni, masihAda],
   );
   const cocok = (j: JenisUnit) => jenis === "semua" || jenis === j;
@@ -136,7 +137,7 @@ export function App() {
               return (
                 <button
                   key={u.id} data-unit={u.id} onClick={() => buka(u.id)} disabled={!cocok(u.jenis)}
-                  className={`slot ${status[i].kode}${kabar?.unitId === u.id ? " sorot" : ""}`}
+                  className={`slot ${status[i].kode}${kabar?.unitIds.includes(u.id) ? " sorot" : ""}`}
                   aria-label={khusus && a === u.nama ? `${a}, ${b}` : `${u.nama}, ${a} ${b}`}
                   style={{ left: k.left, top: k.top, width: k.width, height: k.height }}
                 />
@@ -153,11 +154,11 @@ export function App() {
             <div className="hasil kabar" role="status">
               {kabar.jenis === "booking" ? (
                 <>
-                  <div><h2><span>{namaUnit(kabar.unitId)}</span> dibooking</h2><p>{rentang(kabar.ambil, kabar.kembali)}, {kabar.hari} hari</p></div>
+                  <div><h2><span>{kabar.unitIds.length > 1 ? `${kabar.unitIds.length} barang` : namaUnit(kabar.unitIds[0])}</span> dibooking</h2><p>{rentang(kabar.ambil, kabar.kembali)}, {kabar.hari} hari</p></div>
                   <div className="kanan"><b>{rp(kabar.total)}</b><p>DP {rp(kabar.dp)}</p></div>
                 </>
               ) : (
-                <div><h2><span>{namaUnit(kabar.unitId)}</span> sudah kembali</h2><p>Bisa dibooking lagi.</p></div>
+                <div><h2><span>{namaUnit(kabar.unitIds[0])}</span> sudah kembali</h2><p>Bisa dibooking lagi.</p></div>
               )}
               <button className="ikon" onClick={tutupKabar} aria-label="Tutup pesan"><Ikon d="M18 6 6 18M6 6l12 12" /></button>
             </div>
