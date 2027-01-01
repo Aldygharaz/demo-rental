@@ -7,8 +7,10 @@ import { Geser } from "./Geser";
 import { Jaring } from "./Jaring";
 import { diLuar, label, namaJenis } from "./label";
 import { Panel } from "./Panel";
+import { tugas } from "./pemilik";
 import { kotakSlot } from "./susunan";
 import { useToko } from "./toko";
+import { Tugas } from "./Tugas";
 
 const JEDA = 700;
 const LAMA_TERBANG = 1900;
@@ -89,6 +91,11 @@ export function App() {
   const kotak = useMemo(() => (ukuran ? kotakSlot(...ukuran) : []), [ukuran]);
 
   const unit = units.find((u) => u.id === unitId);
+  const [bukaTugas, setBukaTugas] = useState(false);
+  const jumlahTugas = useMemo(() => {
+    const t = tugas(units, bookings, hariIni);
+    return t.telat.length + t.kembali.length + t.ambil.length;
+  }, [bookings, hariIni]);
   return (
     <main>
       <header className="atas">
@@ -103,7 +110,9 @@ export function App() {
         <p className="jumlah">
           <b>{tersedia}</b> tersedia, <b>{luar}</b> di luar
           {telat > 0 && <span className="salah"> (<b>{telat} telat</b>)</span>}
-          {tanggal > hariIni && <button className="teks" onClick={() => lihat(hariIni)}>Ke hari ini</button>}
+          {tanggal > hariIni
+            ? <button className="teks" onClick={() => lihat(hariIni)}>Ke hari ini</button>
+            : <button className="teks" onClick={() => setBukaTugas(true)}>{jumlahTugas || "Lihat"} tugas<span className="lega"> hari ini</span></button>}
         </p>
       </header>
 
@@ -158,7 +167,7 @@ export function App() {
                   <div className="kanan"><b>{rp(kabar.total)}</b><p>DP {rp(kabar.dp)}</p></div>
                 </>
               ) : (
-                <div><h2><span>{namaUnit(kabar.unitIds[0])}</span> sudah kembali</h2><p>Bisa dibooking lagi.</p></div>
+                <div><h2><span>{kabar.unitIds.length > 1 ? `${kabar.unitIds.length} barang` : namaUnit(kabar.unitIds[0])}</span> sudah kembali</h2><p>Bisa dibooking lagi.</p></div>
               )}
               <button className="ikon" onClick={tutupKabar} aria-label="Tutup pesan"><Ikon d="M18 6 6 18M6 6l12 12" /></button>
             </div>
@@ -178,6 +187,7 @@ export function App() {
         </div>
         {pakaiRak && <div className="samping"><Daftar isi={isi} /></div>}
       </footer>
+      {bukaTugas && <Tugas tutup={() => setBukaTugas(false)} />}
       {unit && <Panel unit={unit} ada3d={pakaiRak} />}
     </main>
   );

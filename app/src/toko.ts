@@ -22,7 +22,7 @@ type Toko = {
   buka: (unitId: string) => void;
   tutup: () => void;
   tutupKabar: () => void;
-  tandaiKembali: (unitId: string) => boolean;
+  tandaiKembali: (unitId: string | string[]) => boolean;
   tandaiLecet: (unitId: string, titik: Titik) => void;
   hapusLecet: (unitId: string, ke: number) => void;
   reset: () => void;
@@ -50,14 +50,17 @@ export const buatToko = (hariIni: string) =>
     // Hanya saat rak menampilkan hari ini (PRD bagian 6).
     tandaiKembali: (unitId) => {
       const { bookings, tanggal } = get();
-      const unit = units.find((u) => u.id === unitId);
-      if (!unit || tanggal !== hariIni) return false;
-      const s = statusUnit(unit, bookings, hariIni, hariIni);
-      if (s.kode !== "disewa" && s.kode !== "telat") return false;
+      if (tanggal !== hariIni) return false;
+      const selesai = new Map<string, string>(); // id booking ke id barang
+      for (const unit of units.filter((u) => [unitId].flat().includes(u.id))) {
+        const s = statusUnit(unit, bookings, hariIni, hariIni);
+        if (s.kode === "disewa" || s.kode === "telat") selesai.set(s.booking.id, unit.id);
+      }
+      if (!selesai.size) return false;
       set({
-        bookings: bookings.map((b) => (b.id === s.booking.id ? { ...b, dikembalikan: hariIni } : b)),
+        bookings: bookings.map((b) => (selesai.has(b.id) ? { ...b, dikembalikan: hariIni } : b)),
         unitId: null,
-        kabar: { jenis: "kembali", unitIds: [unitId] },
+        kabar: { jenis: "kembali", unitIds: [...selesai.values()] },
         berubah: true,
       });
       return true;
