@@ -125,7 +125,7 @@ export default function Rak({ w, h, status, terbang, onSiap, onHilang }: Props) 
       <mesh geometry={g.baja}><meshStandardMaterial vertexColors roughness={0.5} metalness={0.25} /></mesh>
       <mesh geometry={g.kartu}><meshBasicMaterial color="#000" opacity={0} transparent={false} blending={NoBlending} toneMapped={false} /></mesh>
       <Lubang tinggi={s.tinggi} />
-      {units.map((u, i) => <Unit3D key={u.id} jenis={u.jenis} indeks={i} status={status[i]} s={s} pendar={pendar} terbang={terbang === u.id} />)}
+      {!("__kosong" in window) && units.map((u, i) => <Unit3D key={u.id} jenis={u.jenis} indeks={u.slot - 1} status={status[i]} s={s} pendar={pendar} terbang={terbang === u.id} />)}
     </Kanvas>
   );
 }

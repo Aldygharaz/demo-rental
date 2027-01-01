@@ -1,22 +1,16 @@
-import { tambahHari, type Booking, type JenisUnit, type Unit } from "./aturan";
+import { tambahHari, type Booking, type Unit } from "./aturan";
+import { ASLI, bacaLink } from "./klien";
 
-const jenis: [JenisUnit, string, number, number][] = [
-  ["bodi", "Bodi", 250_000, 4],
-  ["lensa", "Lensa", 150_000, 4],
-  ["lampu", "Lampu", 100_000, 2],
-  ["tripod", "Tripod", 50_000, 2],
-];
+const dariLink = typeof location === "undefined" ? null : bacaLink(location.hash);
+/** Demo atas nama klien, atau demo biasa. */
+export const khusus = !!dariLink;
+export const klien = dariLink ?? ASLI;
+/** Jenis barang di tiap tempat sama dengan demo biasa, jadi gambar diamnya masih cocok. */
+export const susunanAsli = klien.barang.every((b, i) => b?.jenis === ASLI.barang[i]!.jenis);
 
-export const units: Unit[] = jenis
-  .flatMap(([j, nama, tarif, jumlah]) =>
-    Array.from({ length: jumlah }, (_, i) => ({
-      id: `${j.toUpperCase()}-0${i + 1}`,
-      nama: `${nama} ${i + 1}`,
-      jenis: j,
-      tarif,
-    })),
-  )
-  .map((u, i) => ({ ...u, slot: i + 1 }));
+// id mengikuti tempatnya di rak, supaya jadwal contoh berlaku untuk barang klien juga.
+export const units: Unit[] = klien.barang.flatMap((b, i) => (b ? [{ ...b, id: ASLI.barang[i]!.nama, slot: i + 1 }] : []));
+export const namaUnit = (id: string) => units.find((u) => u.id === id)?.nama ?? id;
 
 // [unit, penyewa, ambil, kembali], dalam hari dari hari ini. Semua nama fiktif.
 const contoh: [string, string, number, number][] = [

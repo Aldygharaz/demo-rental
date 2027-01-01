@@ -51,7 +51,7 @@ export function statusUnit(unit: Unit, semua: Booking[], tanggal: string, hariIn
 export function hitungBiaya(tarif: number, ambil: string, kembali: string) {
   const hari = selisihHari(ambil, kembali);
   const total = tarif * hari;
-  return { hari, total, dp: total / 2 };
+  return { hari, total, dp: Math.round(total / 2) };
 }
 
 export type Penolakan =

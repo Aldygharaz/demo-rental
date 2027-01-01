@@ -76,7 +76,7 @@ export function Panel({ unit, ada3d }: { unit: Unit; ada3d: boolean }) {
       <div className="isi">
         <header>
           <div>
-            <h2 id="judul-unit" tabIndex={-1} autoFocus>{unit.id}</h2>
+            <h2 id="judul-unit" tabIndex={-1} autoFocus>{unit.nama}</h2>
             <p>{namaJenis[unit.jenis]}, {rp(unit.tarif)} per hari</p>
           </div>
           <button className="ikon" onClick={tutup} aria-label="Tutup">
@@ -146,14 +146,14 @@ export function Panel({ unit, ada3d }: { unit: Unit; ada3d: boolean }) {
                 ) : tolak && tolak.alasan !== "tanggal" ? (
                   <div>
                     <b className="salah">Bentrok dengan jadwal {tolak.alasan === "bentrok" && tolak.booking.penyewa}</b>
-                    <p>{ganti ? `${ganti.id} kosong di tanggal itu.` : "Unit sejenis penuh. Pilih tanggal lain."}</p>
+                    <p>{ganti ? `${ganti.nama} kosong di tanggal itu.` : "Unit sejenis penuh. Pilih tanggal lain."}</p>
                   </div>
                 ) : (
                   <p>{ambil ? "Kapan barang dikembalikan?" : "Kapan barang diambil?"}</p>
                 )}
               </div>
               {ganti ? (
-                <button className="utama" onClick={() => buka(ganti.id)}>Pakai {ganti.id}</button>
+                <button className="utama" onClick={() => buka(ganti.id)}><span>Pakai {ganti.nama}</span></button>
               ) : (
                 <button className="utama" disabled={!biaya} onClick={() => book(unit.id, ambil!, kembali!)}>Booking</button>
               )}

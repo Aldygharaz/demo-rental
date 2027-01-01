@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { statusUnit, type JenisUnit, type Status } from "./aturan";
 import { Daftar } from "./Daftar";
-import { units } from "./data";
+import { khusus, klien, namaUnit, susunanAsli, units } from "./data";
 import { hariPanjang, rentang, rp, tgl } from "./format";
 import { Geser } from "./Geser";
 import { Jaring } from "./Jaring";
@@ -14,10 +14,11 @@ const JEDA = 700;
 const LAMA_TERBANG = 1900;
 /** Gambar diam yang rasionya terdekat. Sama dengan index.html dan model3d/potret.mjs; layar lebar punya potret sendiri karena tinggi kartunya tetap. */
 function berkasDiam(w: number, h: number) {
+  const map = susunanAsli ? "diam" : "diam/kosong"; // barang klien beda susunan: rak kosong dulu, barangnya menyusul
   const dekat = (d: number[]) => d.reduce((x, y) => (Math.abs(y - (h / w) * 100) < Math.abs(x - (h / w) * 100) ? y : x));
-  if (w >= 450 && w < 540) return `diam/tablet-${dekat([105, 121, 138, 150])}.webp`;
-  if (w < 376) return `diam/kecil-${dekat([91, 105, 113, 121, 138, 150])}.webp`;
-  return w < 450 ? `diam/${dekat([105, 115, 125, 138, 150])}.webp` : `diam/lebar-${dekat([88, 98, 108, 122, 138, 150])}.webp`;
+  if (w >= 450 && w < 540) return `${map}/tablet-${dekat([105, 121, 138, 150])}.webp`;
+  if (w < 376) return `${map}/kecil-${dekat([91, 105, 113, 121, 138, 150])}.webp`;
+  return w < 450 ? `${map}/${dekat([105, 115, 125, 138, 150])}.webp` : `${map}/lebar-${dekat([88, 98, 108, 122, 138, 150])}.webp`;
 }
 const Rak = lazy(async () => {
   const [{ siapkan }, m] = await Promise.all([import("./model"), import("./Rak")]);
@@ -33,7 +34,7 @@ function adaWebGL() {
     return false;
   }
 }
-const saringan: ("semua" | JenisUnit)[] = ["semua", "bodi", "lensa", "tripod", "lampu"];
+const saringan: ("semua" | JenisUnit)[] = (["semua", "bodi", "lensa", "tripod", "lampu"] as const).filter((j) => j === "semua" || units.some((u) => u.jenis === j));
 const Ikon = ({ d }: { d: string }) => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
 );
@@ -91,7 +92,7 @@ export function App() {
     <main>
       <header className="atas">
         <div className="baris">
-          <strong>Demo Rental</strong>
+          <strong>{klien.nama}</strong>
           <span className="demo">
             <small>Demo, data contoh</small>
             {berubah && <button className="teks" onClick={reset}>Reset</button>}
@@ -112,10 +113,12 @@ export function App() {
             {ukuran && !siap && tanggal === hariIni && !berubah && (
               <img className="diam" src={berkasDiam(...ukuran)} alt="" style={{ height: Math.min(ukuran[1], ukuran[0] * 1.5) }} />
             )}
-            {kotak.map((k, i) => {
+            {kotak.map((k, slot) => {
+              const i = units.findIndex((u) => u.slot === slot + 1);
+              if (i < 0) return <div key={slot} className="rel" aria-hidden style={{ left: k.left, top: k.top + k.height - k.label, width: k.width, height: k.label }}><div className="kartu" /></div>;
               const [a, b] = label(units[i], status[i]);
               return (
-                <div key={units[i].id} data-kartu={units[i].id} className={`rel ${status[i].kode}`} aria-hidden style={{ left: k.left, top: k.top + k.height - k.label, width: k.width, height: k.label }}>
+                <div key={slot} data-kartu={units[i].id} className={`rel ${status[i].kode}`} aria-hidden style={{ left: k.left, top: k.top + k.height - k.label, width: k.width, height: k.label }}>
                   <div className="kartu"><b>{a}</b><span>{b}</span></div>
                 </div>
               );
@@ -127,14 +130,14 @@ export function App() {
                 </Suspense>
               </Jaring>
             )}
-            {kotak.map((k, i) => {
-              const u = units[i];
+            {kotak.length > 0 && units.map((u, i) => {
+              const k = kotak[u.slot - 1];
               const [a, b] = label(u, status[i]);
               return (
                 <button
                   key={u.id} data-unit={u.id} onClick={() => buka(u.id)} disabled={!cocok(u.jenis)}
                   className={`slot ${status[i].kode}${kabar?.unitId === u.id ? " sorot" : ""}`}
-                  aria-label={`${u.id}, ${a} ${b}`}
+                  aria-label={khusus && a === u.nama ? `${a}, ${b}` : `${u.nama}, ${a} ${b}`}
                   style={{ left: k.left, top: k.top, width: k.width, height: k.height }}
                 />
               );
@@ -150,11 +153,11 @@ export function App() {
             <div className="hasil kabar" role="status">
               {kabar.jenis === "booking" ? (
                 <>
-                  <div><h2>{kabar.unitId} dibooking</h2><p>{rentang(kabar.ambil, kabar.kembali)}, {kabar.hari} hari</p></div>
+                  <div><h2><span>{namaUnit(kabar.unitId)}</span> dibooking</h2><p>{rentang(kabar.ambil, kabar.kembali)}, {kabar.hari} hari</p></div>
                   <div className="kanan"><b>{rp(kabar.total)}</b><p>DP {rp(kabar.dp)}</p></div>
                 </>
               ) : (
-                <div><h2>{kabar.unitId} sudah kembali</h2><p>Bisa dibooking lagi.</p></div>
+                <div><h2><span>{namaUnit(kabar.unitId)}</span> sudah kembali</h2><p>Bisa dibooking lagi.</p></div>
               )}
               <button className="ikon" onClick={tutupKabar} aria-label="Tutup pesan"><Ikon d="M18 6 6 18M6 6l12 12" /></button>
             </div>

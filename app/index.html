@@ -23,12 +23,23 @@
     </div>
     <script>
       {
+        // Link klien: nama usaha dan susunan barangnya dibaca dari alamat, sama dengan src/klien.ts.
+        let map = "diam/";
+        try {
+          const s = location.hash.split(".")[1];
+          if (s) {
+            const [nama, , ...b] = new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0))).split("\n");
+            document.querySelector(".baris strong").textContent = document.title = nama;
+            if (b.some((x, n) => x && x[0] !== "bbbbllllmmtt"[n])) { map = "diam/kosong/"; document.querySelector(".jumlah").style.visibility = "hidden"; }
+          }
+        } catch {}
         const d = new Date(), r = document.getElementById("awal-rak"), i = new Image();
         document.getElementById("awal-tanggal").textContent = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"][d.getDay()] + ", " + d.getDate() + " " + ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"][d.getMonth()];
         const pasang = () => {
+          if (!r.isConnected) return; // app sudah lebih dulu siap
           const a = r.clientHeight / r.clientWidth || 1.4, w = r.clientWidth;
           const [nama, rasio] = w < 376 ? ["kecil-", [91, 105, 113, 121, 138, 150]] : w < 450 ? ["", [105, 115, 125, 138, 150]] : w < 540 ? ["tablet-", [105, 121, 138, 150]] : ["lebar-", [88, 98, 108, 122, 138, 150]];
-          i.src = "diam/" + nama + rasio.reduce((x, y) => (Math.abs(y - a * 100) < Math.abs(x - a * 100) ? y : x)) + ".webp";
+          i.src = map + nama + rasio.reduce((x, y) => (Math.abs(y - a * 100) < Math.abs(x - a * 100) ? y : x)) + ".webp";
           i.className = "diam"; i.alt = ""; i.style.height = Math.min(r.clientHeight, r.clientWidth * 1.5) + "px"; r.append(i);
         };
         requestAnimationFrame(pasang);
